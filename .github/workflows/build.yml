@@ -27,7 +27,7 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ runner.os }}-py310-ndk25b-aclocal-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-${{ runner.os }}-py310-ndk25b-ltfix-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
             buildozer-${{ runner.os }}-py310-ndk25b-
             buildozer-${{ runner.os }}-
@@ -52,8 +52,18 @@ jobs:
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;33.0.2" >/dev/null
 
-      - name: Clean stale libffi build and build APK
+      - name: Fix libffi autoreconf and build APK
         run: |
+          sudo tee /usr/local/bin/autoreconf >/dev/null << 'WRAP'
+          #!/usr/bin/env bash
+          export ACLOCAL_PATH="/usr/share/aclocal${ACLOCAL_PATH:+:$ACLOCAL_PATH}"
+          if /usr/bin/autoreconf "$@"; then
+            exit 0
+          fi
+          libtoolize -f -i || true
+          exec /usr/bin/autoreconf "$@"
+          WRAP
+          sudo chmod +x /usr/local/bin/autoreconf
           rm -rf .buildozer/android/platform/build-arm64-v8a/build/other_builds/libffi ~/.buildozer/android/platform/build-arm64-v8a/build/other_builds/libffi
           buildozer android debug
 
