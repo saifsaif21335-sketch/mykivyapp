@@ -24,7 +24,7 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ runner.os }}-py310-ndk25b-bt33-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-${{ runner.os }}-py310-ndk25b-cmdtools-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
             buildozer-${{ runner.os }}-py310-ndk25b-
             buildozer-${{ runner.os }}-
@@ -37,18 +37,16 @@ jobs:
         run: |
           python -m pip install --upgrade pip && pip install --upgrade buildozer cython==0.29.36 virtualenv setuptools
 
-      - name: Accept Android SDK licenses and install build-tools
+      - name: Install Android commandline-tools and accept licenses
         run: |
-          mkdir -p ~/.buildozer/android/platform/android-sdk
-          yes | buildozer android debug || true
           SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
-          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses || true
-            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "build-tools;33.0.2" "platforms;android-33" || true
-          elif [ -x "$SDK_ROOT/tools/bin/sdkmanager" ]; then
-            yes | "$SDK_ROOT/tools/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses || true
-            yes | "$SDK_ROOT/tools/bin/sdkmanager" --sdk_root="$SDK_ROOT" "build-tools;33.0.2" "platforms;android-33" || true
-          fi
+          mkdir -p "$SDK_ROOT/cmdline-tools"
+          curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdtools.zip
+          unzip -q /tmp/cmdtools.zip -d "$SDK_ROOT/cmdline-tools"
+          mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+          rm -f /tmp/cmdtools.zip
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;33.0.2" >/dev/null
 
       - name: Build APK with Buildozer
         run: |
