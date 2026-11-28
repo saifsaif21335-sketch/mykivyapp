@@ -8,6 +8,8 @@ on:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    env:
+      JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
 
     steps:
       - name: Checkout repository
@@ -24,7 +26,7 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ runner.os }}-py310-ndk25b-libtool-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-${{ runner.os }}-py310-ndk25b-java17-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
             buildozer-${{ runner.os }}-py310-ndk25b-
             buildozer-${{ runner.os }}-
