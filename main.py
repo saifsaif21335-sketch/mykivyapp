@@ -8,7 +8,7 @@ from kivy.uix.label import Label
 from kivy.utils import platform
 
 APP_VERSION = "1.0.0"
-VERSION_CHECK_URL = "https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/main/version.json"
+VERSION_CHECK_URL = "https://raw.githubusercontent.com/saifsaif21335-sketch/mykivyapp/main/version.json"
 
 
 class MainApp(App):
