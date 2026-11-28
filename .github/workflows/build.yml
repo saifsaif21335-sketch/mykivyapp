@@ -27,7 +27,7 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ runner.os }}-py310-ndk25b-p4alibffi-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-${{ runner.os }}-py310-ndk25b-cleanfix-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
             buildozer-${{ runner.os }}-py310-ndk25b-
             buildozer-${{ runner.os }}-
@@ -49,29 +49,19 @@ jobs:
           mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
           rm -f /tmp/cmdtools.zip
           ln -sf "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
-          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;33.0.2" >/dev/null
+          (yes || true) | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          (yes || true) | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;33.0.2" >/dev/null
 
-      - name: Patch p4a libffi recipe and build APK
+      - name: Build APK with Buildozer
         run: |
           rm -rf .buildozer/android/platform/build-arm64-v8a/build/other_builds/libffi ~/.buildozer/android/platform/build-arm64-v8a/build/other_builds/libffi
-          python - << 'PY'
-          import glob, pathlib
-          for p in glob.glob(str(pathlib.Path.home() / ".buildozer/android/platform/python-for-android/pythonforandroid/recipes/libffi/__init__.py")):
-              txt = pathlib.Path(p).read_text()
-              if "libtoolize" not in txt:
-                  txt = txt.replace(
-                      "shprint(sh.autoreconf",
-                      "shprint(sh.libtoolize, '-f', '-i', '-c')\n        shprint(sh.aclocal, '-I', '/usr/share/aclocal', '--install')\n        shprint(sh.autoreconf"
-                  )
-                  pathlib.Path(p).write_text(txt)
-          PY
-          buildozer android debug || (
-            for p in glob.glob(str(pathlib.Path.home() / ".buildozer/android/platform/python-for-android/pythonforandroid/recipes/libffi/__init__.py")):
-              python -c "import pathlib; p=pathlib.Path('$p'); t=p.read_text(); p.write_text(t.replace(\"shprint(sh.autoreconf\", \"shprint(sh.libtoolize, '-f', '-i', '-c')\n        shprint(sh.aclocal, '-I', '/usr/share/aclocal', '--install')\n        shprint(sh.autoreconf\"))" 2>/dev/null || true
+          if ! buildozer android debug; then
+            for p in "$HOME"/.buildozer/android/platform/python-for-android/pythonforandroid/recipes/libffi/__init__.py; do
+              [ -f "$p" ] && python -c 'import pathlib, sys; p = pathlib.Path(sys.argv[1]); t = p.read_text(); p.write_text(t.replace("shprint(sh.autoreconf", "shprint(sh.libtoolize, \"-f\", \"-i\", \"-c\")\n        shprint(sh.aclocal, \"-I\", \"/usr/share/aclocal\", \"--install\")\n        shprint(sh.autoreconf") if "libtoolize" not in t else t)' "$p"
+            done
             rm -rf .buildozer/android/platform/build-arm64-v8a/build/other_builds/libffi ~/.buildozer/android/platform/build-arm64-v8a/build/other_builds/libffi
             buildozer android debug
-          )
+          fi
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
